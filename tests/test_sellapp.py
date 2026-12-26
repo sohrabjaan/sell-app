@@ -1,0 +1,150 @@
+import csv
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+from PIL import Image
+from pydantic import ValidationError
+
+from sellapp.__main__ import main
+from sellapp.anbieter import REGELN
+from sellapp.export import _kuerze, erstelle_inserat, exportiere
+from sellapp.modell import Anbieter, Item, Zustand, lade_item
+
+BEISPIELE = Path(__file__).parent.parent / "beispiele"
+
+
+@pytest.fixture
+def jacke() -> dict:
+    return json.loads((BEISPIELE / "winterjacke-blau" / "item.json").read_text(encoding="utf-8"))
+
+
+def _alle():
+    return [(d.parent, lade_item(d.parent)) for d in sorted(BEISPIELE.glob("*/item.json"))]
+
+
+def test_json_rundreise(jacke):
+    item = Item.model_validate(jacke)
+    assert Item.model_validate_json(item.model_dump_json()) == item
+    assert item.model_dump(mode="json")["preis"]["betrag"] == 60
+
+
+@pytest.mark.parametrize(
+    "aenderung",
+    [
+        {"zustand": None},
+        {"preis": {"betrag": None, "waehrung": "CHF", "quelle": None}},
+        {"fotos": []},
+        {"offene_fragen": [{"feld": "groesse", "frage": "Welche Grösse?", "blockiert": True}]},
+    ],
+)
+def test_bereit_nur_wenn_vollstaendig(jacke, aenderung):
+    with pytest.raises(ValidationError, match="bereit"):
+        Item.model_validate(jacke | aenderung)
+    Item.model_validate(jacke | aenderung | {"status": "entwurf"})
+
+
+@pytest.mark.parametrize(
+    "aenderung",
+    [
+        {"merkmale": [{"name": "Marke", "wert": "Unbekannt"}]},
+        {"preis": {"betrag": 60, "waehrung": "CHF", "quelle": None}},
+        {"fotos": ["../../geheim.jpg"]},
+        {"tippfehler": 1},
+    ],
+)
+def test_ungueltige_daten_werden_abgelehnt(jacke, aenderung):
+    with pytest.raises(ValidationError):
+        Item.model_validate(jacke | aenderung)
+
+
+def test_kuerzen_an_wortgrenze():
+    assert _kuerze("Rote Jacke Damen", 10) == "Rote Jacke"
+    assert _kuerze("Rote Jacke Damen", 9) == "Rote"
+    assert _kuerze("Donaudampfschiff", 5) == "Donau"
+
+
+@pytest.mark.parametrize("anbieter", Anbieter)
+def test_grenzen_werden_eingehalten(jacke, anbieter):
+    jacke["titel"] = "Sehr langer Titel " * 10
+    jacke["fotos"] = [f"{n}.jpg" for n in range(30)]
+    regeln = REGELN[anbieter]
+    inserat = erstelle_inserat(Item.model_validate(jacke), anbieter)
+    assert not inserat.fehler
+    assert len(inserat.titel) <= (regeln.max_titel or 999)
+    assert len(inserat.fotos) <= (regeln.max_fotos or 999)
+
+
+def test_waehrung_wird_nicht_umgerechnet(jacke):
+    jacke["plattformen"]["kleinanzeigen"] = {}
+    inserat = erstelle_inserat(Item.model_validate(jacke), Anbieter.KLEINANZEIGEN)
+    assert inserat.preis is None
+    assert "Preis in EUR fehlt" in inserat.fehler[0]
+
+
+def test_ricardo_nur_fuenf_rappen(jacke):
+    jacke["preis"]["betrag"] = 60.03
+    assert erstelle_inserat(Item.model_validate(jacke), Anbieter.RICARDO).fehler
+    jacke["preis"]["betrag"] = 60.05
+    assert not erstelle_inserat(Item.model_validate(jacke), Anbieter.RICARDO).fehler
+
+
+def test_defektes_nicht_auf_vinted(jacke):
+    jacke["zustand"] = Zustand.DEFEKT
+    assert erstelle_inserat(Item.model_validate(jacke), Anbieter.VINTED).fehler
+
+
+def test_export_der_beispiele(tmp_path):
+    ziel = tmp_path / "export"
+    exportiere(_alle(), ziel)
+    pakete = {str(p.parent.relative_to(ziel)) for p in ziel.glob("*/*/inserat.txt")}
+    assert pakete == {f"{a}/winterjacke-blau" for a in Anbieter} | {
+        "tutti/holzregal",
+        "ricardo/holzregal",
+    }
+    with (ziel / "ebay" / "entwuerfe.csv").open(encoding="utf-8", newline="") as datei:
+        kopf, zeile = csv.reader(datei)
+    assert len(kopf) == len(zeile) == 11
+    assert zeile[:4] == [
+        "Draft",
+        "winterjacke-blau",
+        "57988",
+        "Herren Winterjacke dunkelblau mit Kapuze, Grösse L",
+    ]
+    assert zeile[5] == "65.00"
+    assert "<br>" in zeile[9] and "\n" not in zeile[9]
+
+
+def test_bereits_online_wird_nicht_erneut_exportiert(jacke, tmp_path):
+    jacke["plattformen"] = {"tutti": {"status": "online"}}
+    ordner = BEISPIELE / "winterjacke-blau"
+    assert exportiere([(ordner, Item.model_validate(jacke))], tmp_path / "x") == []
+
+
+def test_fotos_ohne_standortdaten_und_richtig_gedreht(tmp_path):
+    ordner = tmp_path / "winterjacke-blau"
+    shutil.copytree(BEISPIELE / ordner.name, ordner)
+    exif = Image.Exif()
+    exif[0x0112] = 6  # um 90 Grad gedreht
+    exif[0x8825] = {2: (47.0, 22.0, 0.0)}  # GPS
+    Image.new("RGB", (40, 20), "red").save(ordner / "fotos" / "vorne.jpg", exif=exif)
+    exportiere([(ordner, lade_item(ordner))], tmp_path / "export")
+    with Image.open(tmp_path / "export" / "tutti" / ordner.name / "01.jpg") as bild:
+        assert bild.size == (20, 40)
+        assert not bild.getexif()
+
+
+def test_fremder_zielordner_bleibt_unberuehrt(tmp_path):
+    (tmp_path / "wichtig.txt").write_text("behalten")
+    assert main(["export", str(BEISPIELE), "--ziel", str(tmp_path)]) == 1
+    assert (tmp_path / "wichtig.txt").exists()
+
+
+def test_cli_meldet_kaputte_datei_und_exportiert_den_rest(tmp_path, capsys):
+    daten = tmp_path / "daten"
+    shutil.copytree(BEISPIELE, daten)
+    (daten / "holzregal" / "item.json").write_text("{}")
+    assert main(["export", str(daten), "--ziel", str(tmp_path / "export")]) == 1
+    assert "FEHLER  holzregal" in capsys.readouterr().out
+    assert (tmp_path / "export" / "tutti" / "winterjacke-blau" / "inserat.txt").exists()

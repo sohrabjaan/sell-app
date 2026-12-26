@@ -1,0 +1,50 @@
+{
+  "id": "kopfhoerer-schwarz",
+  "status": "entwurf",
+  "kategorie": "elektronik",
+  "titel": "Over-Ear-Kopfhörer schwarz",
+  "beschreibung": "Schwarze Over-Ear-Kopfhörer mit gepolsterten Ohrmuscheln.",
+  "zustand": null,
+  "preis": {
+    "betrag": null,
+    "waehrung": "CHF",
+    "quelle": null
+  },
+  "merkmale": [
+    {
+      "name": "Farbe",
+      "wert": "Schwarz",
+      "quelle": "foto"
+    },
+    {
+      "name": "Bauform",
+      "wert": "Over-Ear",
+      "quelle": "foto"
+    }
+  ],
+  "offene_fragen": [
+    {
+      "feld": "modell",
+      "frage": "Welche Marke und welches Modell sind es? Auf dem Foto ist kein Schriftzug lesbar.",
+      "blockiert": true
+    },
+    {
+      "feld": "zustand",
+      "frage": "Funktionieren beide Seiten, das Mikrofon und der Akku?",
+      "blockiert": true
+    },
+    {
+      "feld": "zubehoer",
+      "frage": "Sind Ladekabel und Hülle dabei?",
+      "blockiert": false
+    }
+  ],
+  "fotos": [
+    "front.jpg"
+  ],
+  "plattformen": {
+    "ebay": {},
+    "tutti": {},
+    "ricardo": {}
+  }
+}

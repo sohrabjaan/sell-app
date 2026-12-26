@@ -1,0 +1,52 @@
+{
+  "id": "holzregal",
+  "status": "bereit",
+  "kategorie": "moebel",
+  "titel": "Offenes Holzregal mit fünf Böden, 80 x 180 x 30 cm",
+  "beschreibung": "Offenes Regal in Holzoptik mit fünf Böden. Auf dem mittleren Boden ist ein heller Wasserfleck sichtbar. Nur Abholung.",
+  "zustand": "akzeptabel",
+  "preis": {
+    "betrag": 45,
+    "waehrung": "CHF",
+    "quelle": "nutzer"
+  },
+  "merkmale": [
+    {
+      "name": "Breite",
+      "wert": "80 cm",
+      "quelle": "notiz"
+    },
+    {
+      "name": "Höhe",
+      "wert": "180 cm",
+      "quelle": "notiz"
+    },
+    {
+      "name": "Tiefe",
+      "wert": "30 cm",
+      "quelle": "notiz"
+    },
+    {
+      "name": "Anzahl Böden",
+      "wert": "5",
+      "quelle": "foto"
+    }
+  ],
+  "offene_fragen": [],
+  "fotos": [
+    "gesamt.jpg",
+    "wasserfleck.jpg"
+  ],
+  "plattformen": {
+    "tutti": {},
+    "ricardo": {},
+    "kleinanzeigen": {},
+    "vinted": {
+      "preis": {
+        "betrag": 45,
+        "waehrung": "EUR",
+        "quelle": "nutzer"
+      }
+    }
+  }
+}

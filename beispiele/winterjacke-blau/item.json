@@ -1,0 +1,75 @@
+{
+  "id": "winterjacke-blau",
+  "status": "bereit",
+  "kategorie": "kleidung",
+  "titel": "Herren Winterjacke dunkelblau mit Kapuze, Grösse L",
+  "beschreibung": "Dunkelblaue Winterjacke für Herren mit Kapuze und durchgehendem Reissverschluss. Zwei Winter getragen. Am linken Ärmelbund ist der Stoff leicht aufgeraut, siehe Foto.",
+  "zustand": "gut",
+  "preis": {
+    "betrag": 60,
+    "waehrung": "CHF",
+    "quelle": "nutzer"
+  },
+  "merkmale": [
+    {
+      "name": "Farbe",
+      "wert": "Dunkelblau",
+      "quelle": "foto"
+    },
+    {
+      "name": "Grösse",
+      "wert": "L",
+      "quelle": "notiz"
+    },
+    {
+      "name": "Verschluss",
+      "wert": "Reissverschluss",
+      "quelle": "foto"
+    }
+  ],
+  "offene_fragen": [
+    {
+      "feld": "material",
+      "frage": "Welches Material steht auf dem Pflegeetikett?",
+      "blockiert": false
+    }
+  ],
+  "fotos": [
+    "vorne.jpg",
+    "hinten.jpg",
+    "aermel.jpg"
+  ],
+  "plattformen": {
+    "ebay": {
+      "preis": {
+        "betrag": 65,
+        "waehrung": "EUR",
+        "quelle": "nutzer"
+      },
+      "kategorie_id": "57988"
+    },
+    "tutti": {},
+    "ricardo": {},
+    "kleinanzeigen": {
+      "preis": {
+        "betrag": 65,
+        "waehrung": "EUR",
+        "quelle": "nutzer"
+      }
+    },
+    "willhaben": {
+      "preis": {
+        "betrag": 65,
+        "waehrung": "EUR",
+        "quelle": "nutzer"
+      }
+    },
+    "vinted": {
+      "preis": {
+        "betrag": 65,
+        "waehrung": "EUR",
+        "quelle": "nutzer"
+      }
+    }
+  }
+}
