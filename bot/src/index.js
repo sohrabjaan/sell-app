@@ -66,6 +66,14 @@ async function lies(env, pfad) {
   return antwort.json();
 }
 
+async function alleDateien(env) {
+  const antwort = await github(env, "/git/trees/HEAD?recursive=1");
+  // Ein frisch angelegtes Repo hat noch keinen Stand.
+  if (antwort.status === 404 || antwort.status === 409) return [];
+  if (!antwort.ok) throw new Error(`GitHub ${antwort.status} beim Lesen der Liste`);
+  return (await antwort.json()).tree;
+}
+
 async function speichereFoto(env, ordner, nummer, foto) {
   const datei = await telegram(env, "getFile", { file_id: foto.file_id });
   const download = await fetch(`https://api.telegram.org/file/bot${env.TELEGRAM_TOKEN}/${datei.file_path}`);
@@ -105,24 +113,25 @@ function fotoAus(nachricht) {
   return { file_id: dokument.file_id, endung };
 }
 
-function ordnerFuer(nachricht) {
+async function ordnerFuer(env, nachricht) {
   // Eine Antwort auf ein Foto gehört zu dessen Gegenstand.
   const bezug = nachricht.reply_to_message;
   const quelle = bezug && fotoAus(bezug) ? bezug : nachricht;
+  if (quelle === bezug) {
+    // Kam das Foto selbst als Antwort, liegt es bei einem anderen Gegenstand. Telegram
+    // verrät das nicht, darum zählt, wo es gespeichert ist.
+    const datei = (await alleDateien(env)).find(({ path }) =>
+      path.startsWith("gegenstaende/") && path.includes(`/fotos/${bezug.message_id}.`));
+    if (datei) return datei.path.split("/").slice(0, 2).join("/");
+  }
   const id = quelle.media_group_id ? `album-${quelle.media_group_id}` : `foto-${quelle.message_id}`;
   return `gegenstaende/${id}`;
 }
 
 async function status(env) {
   await pruefeRepo(env);
-  const antwort = await github(env, "/git/trees/HEAD?recursive=1");
-  // Ein frisch angelegtes Repo hat noch keinen Stand.
-  if (antwort.status === 404 || antwort.status === 409) return "Noch nichts gespeichert.";
-  if (!antwort.ok) throw new Error(`GitHub ${antwort.status} beim Lesen der Liste`);
-  const { tree } = await antwort.json();
-
   const gegenstaende = new Map();
-  for (const { path, type } of tree) {
+  for (const { path, type } of await alleDateien(env)) {
     const [wurzel, id, ...rest] = path.split("/");
     if (type !== "blob" || wurzel !== "gegenstaende" || !rest.length) continue;
     const stand = gegenstaende.get(id) ?? { fotos: 0, notiz: false };
@@ -147,10 +156,12 @@ async function verarbeite(env, nachricht) {
   if (String(nachricht.from.id) !== env.TELEGRAM_NUTZER_ID.trim()) return;
 
   const foto = fotoAus(nachricht);
-  if (foto?.problem) return antworte(foto.problem);
-
   const text = (nachricht.caption ?? nachricht.text ?? "").trim();
-  const istNotiz = text && nachricht.reply_to_message && fotoAus(nachricht.reply_to_message);
+  if (foto?.problem) {
+    return antworte(foto.problem + (text ? " Die Notiz dazu ist auch nicht gespeichert." : ""));
+  }
+
+  const istNotiz = text && text !== "/status" && nachricht.reply_to_message && fotoAus(nachricht.reply_to_message);
   if (!foto && !istNotiz) {
     if (text !== "/status") return antworte(HILFE);
     return antworte(await status(env).catch((fehler) => `Problem: ${fehler.message}`));
@@ -166,7 +177,7 @@ async function verarbeite(env, nachricht) {
 
   try {
     await pruefeRepo(env);
-    const ordner = ordnerFuer(nachricht);
+    const ordner = await ordnerFuer(env, nachricht);
     if (foto) await speichereFoto(env, ordner, nachricht.message_id, foto);
     if (text) await speichereNotiz(env, ordner, text);
   } catch (fehler) {

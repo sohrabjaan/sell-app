@@ -7,7 +7,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator, model_validator
 
-Text = Annotated[str, Field(min_length=1)]
+# Mindestens ein sichtbares Zeichen, sonst gälte ein Titel aus Leerzeichen als vorhanden.
+Text = Annotated[str, Field(pattern=r"\S")]
 Betrag = Annotated[Decimal, Field(ge=0, decimal_places=2)]
 FOTO_ENDUNGEN = {".jpg", ".jpeg", ".png", ".webp"}
 
@@ -158,13 +159,24 @@ class Item(Basis):
 
 def lade_item(ordner: Path) -> Item:
     """Lädt und prüft <ordner>/item.json samt Ordnername und Fotodateien."""
-    item = Item.model_validate_json((ordner / "item.json").read_text(encoding="utf-8"))
+    # utf-8-sig: Manche Windows-Programme setzen beim Speichern ein BOM an den Anfang.
+    item = Item.model_validate_json((ordner / "item.json").read_text(encoding="utf-8-sig"))
     if item.id != ordner.name:
         raise ValueError(f"id '{item.id}' passt nicht zum Ordner '{ordner.name}'")
     for foto in item.fotos:
         if not (ordner / "fotos" / foto).is_file():
             raise ValueError(f"Foto fehlt: fotos/{foto}")
     return item
+
+
+def nicht_erfasste_fotos(ordner: Path, item: Item) -> list[str]:
+    """Bilder in fotos/, die nicht in der item.json stehen, etwa weil sie später dazukamen."""
+    endungen = FOTO_ENDUNGEN | {".heic", ".heif"}
+    return sorted(
+        f.name
+        for f in (ordner / "fotos").glob("*")
+        if f.suffix.lower() in endungen and f.name not in item.fotos
+    )
 
 
 def lege_entwurf_an(ordner: Path) -> Item:
