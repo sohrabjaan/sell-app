@@ -25,11 +25,13 @@ Verbindliche Definition: `sellapp/modell.py`.
 - Die Claude API kommt später, zuerst wird mit Beispieldaten gearbeitet.
 - API-Keys nie ins Repo. Sie gehören in `.env` (steht in `.gitignore`).
 - Das Repo ist öffentlich: Echte Gegenstände und Fotos liegen in `daten/`, das git ignoriert. Ins Repo kommen nur die Beispiele.
+- Der Telegram-Bot in `bot/` ist JavaScript auf Cloudflare Workers und legt Fotos im privaten Repo `sell-app-daten` ab. Gründe in `docs/BOT.md`.
 
 ## Befehle
 - Einrichten: `pip install -e ".[dev]"`
+- Entwürfe für neue Fotos anlegen: `python -m sellapp anlegen <ordner>`
 - Prüfen: `python -m sellapp pruefen beispiele`
 - Exportieren: `python -m sellapp export beispiele --ziel export`
-- Tests: `python -m pytest`
+- Tests: `python -m pytest`, Bot: `cd bot && node --test`
 
 Der Plan mit offenen Entscheidungen steht in `docs/PLAN.md`.

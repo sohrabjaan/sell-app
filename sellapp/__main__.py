@@ -1,4 +1,4 @@
-"""Kommandozeile: python -m sellapp pruefen|export <ordner>"""
+"""Kommandozeile: python -m sellapp anlegen|pruefen|export <ordner>"""
 
 import argparse
 import sys
@@ -7,7 +7,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from .export import exportiere
-from .modell import Item, Status, lade_item
+from .modell import Item, Status, lade_item, lege_entwurf_an
 
 
 def _meldung(fehler: Exception) -> str:
@@ -35,6 +35,23 @@ def _lade_alle(wurzel: Path) -> tuple[list[tuple[Path, Item]], bool]:
     return geladen, alles_ok
 
 
+def _anlegen(wurzel: Path) -> int:
+    """Legt für jeden Eingang ohne item.json einen leeren Entwurf an."""
+    alles_ok = True
+    for fotos in sorted(wurzel.glob("*/fotos")):
+        ordner = fotos.parent
+        if (ordner / "item.json").exists():
+            continue
+        try:
+            item = lege_entwurf_an(ordner)
+        except (ValueError, OSError) as fehler:
+            print(f"FEHLER  {ordner.name}: {_meldung(fehler)}")
+            alles_ok = False
+            continue
+        print(f"NEU     {item.id}: {len(item.fotos)} Foto(s)")
+    return 0 if alles_ok else 1
+
+
 def _pruefen(gegenstaende: list[tuple[Path, Item]]) -> None:
     for _, item in gegenstaende:
         print(f"OK      {item.id} ({item.status})")
@@ -48,12 +65,19 @@ def _pruefen(gegenstaende: list[tuple[Path, Item]]) -> None:
 def main(argumente: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="sellapp")
     befehle = parser.add_subparsers(dest="befehl", required=True)
-    for name, hilfe in (("pruefen", "item.json prüfen"), ("export", "Export-Dateien schreiben")):
+    for name, hilfe in (
+        ("anlegen", "leere item.json für neue Fotos schreiben"),
+        ("pruefen", "item.json prüfen"),
+        ("export", "Export-Dateien schreiben"),
+    ):
         befehl = befehle.add_parser(name, help=hilfe)
         befehl.add_argument("ordner", type=Path, help="Ordner mit einem Unterordner pro Gegenstand")
         if name == "export":
             befehl.add_argument("--ziel", type=Path, default=Path("export"))
     args = parser.parse_args(argumente)
+
+    if args.befehl == "anlegen":
+        return _anlegen(args.ordner)
 
     gegenstaende, alles_ok = _lade_alle(args.ordner)
     if args.befehl == "pruefen":
