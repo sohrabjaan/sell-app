@@ -24,6 +24,11 @@ Voraussetzung: Der Ordner `bot/` ist auf dem Branch `main`. Zugangsdaten nie ins
 
 Danach löst jede Änderung unter `main` eine neue Veröffentlichung aus.
 
+## Phasen
+
+1. **Test, jetzt:** Höchstens 5 Inserate im privaten GitHub-Repo. Der Bot prüft diese Grenze nicht, `/status` zeigt die Anzahl.
+2. **Danach:** Sind die 5 erfolgreich durchgelaufen, zieht der Fotospeicher in einen besser passenden Dienst um. Kandidat ist Cloudflare R2.
+
 ## Benutzen
 
 - Alle Fotos eines Gegenstands als ein Album schicken, die Notiz als Bildunterschrift.
@@ -43,7 +48,7 @@ Stand der Recherche: 26.12.2026.
 | Render ([Free](https://render.com/docs/free)) | nach 15 Minuten | nein, bei jedem Neustart weg | nicht dokumentiert |
 | Oracle Always Free ([FAQ](https://www.oracle.com/cloud/free/faq.html)) | nein, aber Konto nach 30 Tagen ohne Nutzung gefährdet | ja | ja |
 
-- **Fotos im privaten GitHub-Repo:** Kein weiteres Konto, dauerhaft, und Python sowie Claude kommen direkt daran. Git ist nicht für viele Bilder gedacht. GitHub [empfiehlt](https://docs.github.com/en/enterprise-server@3.23/repositories/creating-and-managing-repositories/repository-limits) höchstens 10 GB pro Repo. Bei angenommenen 0,5 MB pro Foto sind das rund 20 000 Fotos.
+- **Fotos im privaten GitHub-Repo, nur für Phase 1:** Kein weiteres Konto, dauerhaft, und Python sowie Claude kommen direkt daran. Git ist nicht für viele Bilder gedacht, und gelöschte Fotos bleiben in der Historie. GitHub [empfiehlt](https://docs.github.com/en/enterprise-server@3.23/repositories/creating-and-managing-repositories/repository-limits) höchstens 10 GB pro Repo. Bei angenommenen 0,5 MB pro Foto sind das rund 20 000 Fotos.
 - **JavaScript statt Python:** Der kostenlose Tarif erlaubt 10 ms Rechenzeit pro Nachricht. Der Bot reicht nur Dateien weiter, alles andere bleibt in Python.
 - **Der Token läuft nach einem Jahr ab.** Dann zeigt der Bot 👎 und `/status` nennt den Grund. Neuen Token anlegen und das Secret ersetzen.
 

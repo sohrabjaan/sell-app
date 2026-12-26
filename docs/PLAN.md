@@ -38,6 +38,7 @@ Vorgezogen: Ein **Telegram-Bot** auf einem kostenlosen Server nimmt Fotos und No
 - 26.12.2026: Schwerpunkt Schweiz mit Tutti und Ricardo, dazu Deutschland mit eBay, Kleinanzeigen und Vinted. Willhaben ist vorerst ausgelassen.
 - 26.12.2026: Neue Felder `standort` (CH oder DE) und `versand` (`abholung`, `versand`, `beides`), beide nötig für `bereit`. Der Export blockiert Anbieter des anderen Landes, Vinted ohne Versand und Kleinanzeigen ohne Abholung. eBay aus der Schweiz ist damit bewusst ausgeschlossen, obwohl es technisch möglich sein kann.
 - 26.12.2026: Fotos kommen per Telegram-Bot, ein Album ist ein Gegenstand. Nichts läuft auf dem PC, was dort nicht laufen muss.
+- 26.12.2026: Der Fotospeicher kommt in zwei Phasen. Phase 1: höchstens 5 Inserate zum Testen im privaten GitHub-Repo `sell-app-daten`. Phase 2: Sind diese erfolgreich durchgelaufen, zieht der Speicher in einen besser passenden Dienst um. Welcher, ist offen, Kandidat ist Cloudflare R2. Vorher wird nichts umgebaut.
 
 ## Offene Entscheidungen
 
