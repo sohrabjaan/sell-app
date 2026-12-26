@@ -82,11 +82,12 @@ def erstelle_inserat(item: Item, anbieter: Anbieter) -> Inserat:
     if zu_lang:
         inserat.fehler.append(f"Beschreibung länger als {regeln.max_beschreibung} Zeichen")
 
-    preis = plattform.preis or item.preis
-    if preis.betrag is None or preis.waehrung != regeln.waehrung:
+    preise = [plattform.preis] if plattform.preis else item.preis
+    preis = next((p for p in preise if p.waehrung == regeln.waehrung), None)
+    if preis is None:
         # Bewusst keine Umrechnung: Ein Preis ist eine Entscheidung, kein Kurs.
         inserat.fehler.append(
-            f"Preis in {regeln.waehrung} fehlt (plattformen.{anbieter}.preis setzen)"
+            f"Preis in {regeln.waehrung} fehlt"
         )
     else:
         inserat.preis = preis.betrag

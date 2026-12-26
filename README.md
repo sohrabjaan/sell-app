@@ -1,6 +1,6 @@
 # Sell-App
 
-Test-App, die aus einer `item.json` pro Gegenstand Inserate für eBay, Tutti, Kleinanzeigen, Ricardo, Willhaben und Vinted erzeugt.
+Test-App, die aus einer `item.json` pro Gegenstand Inserate für eBay, Tutti, Kleinanzeigen, Ricardo und Vinted erzeugt.
 
 ```
 pip install -e ".[dev]"

@@ -43,7 +43,6 @@ class Anbieter(StrEnum):
     TUTTI = "tutti"
     KLEINANZEIGEN = "kleinanzeigen"
     RICARDO = "ricardo"
-    WILLHABEN = "willhaben"
     VINTED = "vinted"
 
 
@@ -53,17 +52,11 @@ class Basis(BaseModel):
 
 
 class Preis(Basis):
-    betrag: Betrag | None
+    betrag: Betrag
     waehrung: Literal["CHF", "EUR"]
-    quelle: Literal["nutzer", "ki_schaetzung", "vergleichsangebote"] | None
+    quelle: Literal["nutzer", "ki_schaetzung", "vergleichsangebote"]
 
-    @model_validator(mode="after")
-    def _quelle_zum_betrag(self):
-        if (self.betrag is None) != (self.quelle is None):
-            raise ValueError("betrag und quelle müssen beide gesetzt oder beide null sein")
-        return self
-
-    @field_serializer("betrag", when_used="json-unless-none")
+    @field_serializer("betrag", when_used="json")
     def _als_zahl(self, wert: Decimal) -> float:
         return float(wert)
 
@@ -99,7 +92,8 @@ class Item(Basis):
     titel: Text | None
     beschreibung: Text | None
     zustand: Zustand | None
-    preis: Preis
+    # Höchstens ein Preis pro Währung, leer solange unbekannt.
+    preis: list[Preis]
     merkmale: list[Merkmal]
     offene_fragen: list[OffeneFrage]
     fotos: list[Text]
@@ -115,6 +109,13 @@ class Item(Basis):
             raise ValueError("Foto doppelt aufgeführt")
         return fotos
 
+    @field_validator("preis")
+    @classmethod
+    def _eine_angabe_pro_waehrung(cls, preise: list[Preis]) -> list[Preis]:
+        if len({p.waehrung for p in preise}) != len(preise):
+            raise ValueError("höchstens ein Preis pro Währung")
+        return preise
+
     @model_validator(mode="after")
     def _bereit_heisst_vollstaendig(self):
         if self.status == Status.BEREIT and (fehlt := self.fehlende_angaben()):
@@ -124,11 +125,9 @@ class Item(Basis):
     def fehlende_angaben(self) -> list[str]:
         fehlt = [
             feld
-            for feld in ("kategorie", "titel", "beschreibung", "zustand", "fotos")
+            for feld in ("kategorie", "titel", "beschreibung", "zustand", "preis", "fotos")
             if not getattr(self, feld)
         ]
-        if self.preis.betrag is None:
-            fehlt.append("preis")
         fehlt += [f"Antwort zu '{f.feld}'" for f in self.offene_fragen if f.blockiert]
         return fehlt
 

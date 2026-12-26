@@ -10,11 +10,12 @@ Ziel ist Lernen und Ausprobieren, Effizienz ist zweitrangig. Claude übernimmt d
 ## Umfang
 - Fotos und kurze Notiz pro Gegenstand, KI erzeugt daraus die Inseratsdaten.
 - Eine `item.json` pro Gegenstand ist die einzige Quelle. Exporte werden daraus erzeugt und nie von Hand bearbeitet oder zurückgelesen.
-- Export-Dateien für eBay, Tutti, Kleinanzeigen, Ricardo, Willhaben und Vinted.
+- Export-Dateien für eBay, Tutti, Kleinanzeigen, Ricardo und Vinted. Willhaben (Österreich) ist vorerst ausgelassen.
+- Schwerpunkt Schweiz mit Tutti und Ricardo (CHF), dazu Deutschland mit eBay, Kleinanzeigen und Vinted (EUR).
 - Einfache Review-Oberfläche, später Hosting für die Nutzung am Handy.
 
 ## item.json
-Felder: `id`, `status`, `kategorie`, `titel`, `beschreibung`, `zustand`, `preis` (Betrag, Währung, Quelle), `merkmale`, `offene_fragen`, `fotos`, `plattformen`.
+Felder: `id`, `status`, `kategorie`, `titel`, `beschreibung`, `zustand`, `preis` (Liste mit Betrag, Währung, Quelle, höchstens ein Eintrag pro Währung), `merkmale`, `offene_fragen`, `fotos`, `plattformen`.
 Verbindliche Definition: `sellapp/modell.py`.
 
 **Nie erfinden.** Was auf dem Foto nicht erkennbar ist und nicht in der Notiz steht, kommt in `offene_fragen`. Unbekannte Werte bleiben `null`.

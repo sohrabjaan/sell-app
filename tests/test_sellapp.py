@@ -27,14 +27,14 @@ def _alle():
 def test_json_rundreise(jacke):
     item = Item.model_validate(jacke)
     assert Item.model_validate_json(item.model_dump_json()) == item
-    assert item.model_dump(mode="json")["preis"]["betrag"] == 60
+    assert item.model_dump(mode="json")["preis"][0]["betrag"] == 60
 
 
 @pytest.mark.parametrize(
     "aenderung",
     [
         {"zustand": None},
-        {"preis": {"betrag": None, "waehrung": "CHF", "quelle": None}},
+        {"preis": []},
         {"fotos": []},
         {"offene_fragen": [{"feld": "groesse", "frage": "Welche Grösse?", "blockiert": True}]},
     ],
@@ -49,7 +49,8 @@ def test_bereit_nur_wenn_vollstaendig(jacke, aenderung):
     "aenderung",
     [
         {"merkmale": [{"name": "Marke", "wert": "Unbekannt"}]},
-        {"preis": {"betrag": 60, "waehrung": "CHF", "quelle": None}},
+        {"preis": [{"betrag": 60, "waehrung": "CHF"}]},
+        {"preis": [{"betrag": b, "waehrung": "CHF", "quelle": "nutzer"} for b in (60, 70)]},
         {"fotos": ["../../geheim.jpg"]},
         {"tippfehler": 1},
     ],
@@ -77,16 +78,25 @@ def test_grenzen_werden_eingehalten(jacke, anbieter):
 
 
 def test_waehrung_wird_nicht_umgerechnet(jacke):
-    jacke["plattformen"]["kleinanzeigen"] = {}
+    jacke["preis"] = jacke["preis"][:1]
     inserat = erstelle_inserat(Item.model_validate(jacke), Anbieter.KLEINANZEIGEN)
     assert inserat.preis is None
     assert "Preis in EUR fehlt" in inserat.fehler[0]
 
 
+def test_preis_nach_waehrung_und_abweichung_pro_anbieter(jacke):
+    jacke["plattformen"]["vinted"] = {
+        "preis": {"betrag": 70, "waehrung": "EUR", "quelle": "nutzer"}
+    }
+    item = Item.model_validate(jacke)
+    preise = {a: erstelle_inserat(item, a).preis for a in Anbieter}
+    assert preise == {"ebay": 65, "tutti": 60, "kleinanzeigen": 65, "ricardo": 60, "vinted": 70}
+
+
 def test_ricardo_nur_fuenf_rappen(jacke):
-    jacke["preis"]["betrag"] = 60.03
+    jacke["preis"][0]["betrag"] = 60.03
     assert erstelle_inserat(Item.model_validate(jacke), Anbieter.RICARDO).fehler
-    jacke["preis"]["betrag"] = 60.05
+    jacke["preis"][0]["betrag"] = 60.05
     assert not erstelle_inserat(Item.model_validate(jacke), Anbieter.RICARDO).fehler
 
 

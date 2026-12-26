@@ -5,11 +5,7 @@
   "titel": "Over-Ear-Kopfhörer schwarz",
   "beschreibung": "Schwarze Over-Ear-Kopfhörer mit gepolsterten Ohrmuscheln.",
   "zustand": null,
-  "preis": {
-    "betrag": null,
-    "waehrung": "CHF",
-    "quelle": null
-  },
+  "preis": [],
   "merkmale": [
     {
       "name": "Farbe",

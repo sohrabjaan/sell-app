@@ -66,11 +66,6 @@ REGELN: dict[Anbieter, Regeln] = {
         max_fotos=10,
         grenzen_belegt=True,
     ),
-    Anbieter.WILLHABEN: Regeln(
-        name="Willhaben",
-        waehrung="EUR",
-        zustand=_zustand("Neu", "Neu", "Neuwertig", "Gebraucht", "Gebraucht", "Defekt"),
-    ),
     Anbieter.VINTED: Regeln(
         name="Vinted",
         waehrung="EUR",
