@@ -34,10 +34,10 @@ Stand: 26.12.2026
 ## Getroffene Entscheidungen
 
 - 26.12.2026: Schwerpunkt Schweiz mit Tutti und Ricardo, dazu Deutschland mit eBay, Kleinanzeigen und Vinted. Willhaben ist vorerst ausgelassen.
+- 26.12.2026: Neue Felder `standort` (CH oder DE) und `versand` (`abholung`, `versand`, `beides`), beide nötig für `bereit`. Der Export blockiert Anbieter des anderen Landes, Vinted ohne Versand und Kleinanzeigen ohne Abholung. eBay aus der Schweiz ist damit bewusst ausgeschlossen, obwohl es technisch möglich sein kann.
 
 ## Offene Entscheidungen
 
-- **Standort und Versand** fehlen in der Feldliste. Vorschlag: `standort` (CH oder DE) und `versand` als neue Felder pro Gegenstand. Dann kann die App unpassende Anbieter selbst ausschliessen.
 - **Öffentliches Repo**: Der Code darf öffentlich sein, echte Fotos und Adressen nicht. Einfacher wäre ein privates Repo.
 
 ## Anbieterregeln

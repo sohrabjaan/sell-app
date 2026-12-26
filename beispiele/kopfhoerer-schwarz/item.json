@@ -6,6 +6,8 @@
   "beschreibung": "Schwarze Over-Ear-Kopfhörer mit gepolsterten Ohrmuscheln.",
   "zustand": null,
   "preis": [],
+  "standort": null,
+  "versand": null,
   "merkmale": [
     {
       "name": "Farbe",
@@ -27,6 +29,11 @@
     {
       "feld": "zustand",
       "frage": "Funktionieren beide Seiten, das Mikrofon und der Akku?",
+      "blockiert": true
+    },
+    {
+      "feld": "standort",
+      "frage": "Liegen die Kopfhörer in der Schweiz oder in Deutschland, und ist Versand möglich?",
       "blockiert": true
     },
     {

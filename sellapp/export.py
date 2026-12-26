@@ -10,7 +10,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 from .anbieter import REGELN
-from .modell import Anbieter, Item, Status, Zustand
+from .modell import Anbieter, Item, Status, Versand, Zustand
 
 EBAY_SPALTEN = [
     "Action(SiteID=Germany|Country=DE|Currency=EUR|Version=1193|CC=UTF-8)",
@@ -25,6 +25,11 @@ EBAY_SPALTEN = [
     "Description",
     "Format",
 ]
+VERSAND_TEXT = {
+    Versand.ABHOLUNG: "Nur Abholung",
+    Versand.VERSAND: "Nur Versand",
+    Versand.BEIDES: "Abholung oder Versand",
+}
 # Nur Ordner mit dieser Datei werden beim nächsten Export geleert.
 MARKER = ".sellapp-export"
 
@@ -69,6 +74,11 @@ def erstelle_inserat(item: Item, anbieter: Anbieter) -> Inserat:
     if item.kategorie in regeln.verboten:
         inserat.fehler.append(f"Kategorie '{item.kategorie}' ist bei {regeln.name} nicht vorgesehen")
 
+    if item.standort != regeln.land:
+        inserat.fehler.append(f"liegt in {item.standort}, {regeln.name} ist für {regeln.land} vorgesehen")
+    if item.versand not in regeln.versandarten:
+        inserat.fehler.append(f"'{VERSAND_TEXT[item.versand]}' geht bei {regeln.name} nicht")
+
     titel = plattform.titel or item.titel
     inserat.titel = _kuerze(titel, regeln.max_titel) if regeln.max_titel else titel
     if inserat.titel != titel:
@@ -108,6 +118,9 @@ def erstelle_inserat(item: Item, anbieter: Anbieter) -> Inserat:
     if anbieter == Anbieter.EBAY:
         if not (inserat.kategorie_id or "").isdecimal():
             inserat.fehler.append("eBay braucht eine Kategorienummer (plattformen.ebay.kategorie_id)")
+        inserat.hinweise.append(
+            f"Lieferung im Entwurf festlegen: {VERSAND_TEXT[item.versand]}."
+        )
         inserat.hinweise.append("Fotos beim Fertigstellen des Entwurfs von Hand hochladen.")
         if item.zustand == Zustand.DEFEKT:
             inserat.hinweise.append("Zustand im Entwurf auf 'Als Ersatzteil / defekt' stellen.")
@@ -137,6 +150,7 @@ def _vorlage(inserat: Inserat) -> str:
         f"PREIS\n{regeln.waehrung} {inserat.preis:.2f}\n\n"
         f"ZUSTAND\n{inserat.zustand}\n\n"
         f"KATEGORIE\n{kategorie}\n\n"
+        f"LIEFERUNG\n{VERSAND_TEXT[inserat.item.versand]}\n\n"
         f"BESCHREIBUNG\n{inserat.beschreibung}\n\n"
         f"--- NICHT KOPIEREN: HINWEISE ---\n{hinweise}\n"
     )

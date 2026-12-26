@@ -2,12 +2,13 @@
 
 from dataclasses import dataclass, field
 
-from .modell import Anbieter, Kategorie, Zustand
+from .modell import Anbieter, Kategorie, Land, Versand, Zustand
 
 
 @dataclass(frozen=True)
 class Regeln:
     name: str
+    land: Land
     waehrung: str
     zustand: dict[Zustand, str]
     # None heisst: Grenze nicht bekannt, es wird nichts gekürzt.
@@ -17,6 +18,7 @@ class Regeln:
     # Grenzen, die nicht aus einer Seite des Anbieters stammen, erzeugen einen Hinweis.
     grenzen_belegt: bool = False
     verboten: frozenset[Kategorie] = field(default_factory=frozenset)
+    versandarten: frozenset[Versand] = frozenset(Versand)
 
 
 def _zustand(ovp, neu, sehr_gut, gut, akzeptabel, defekt=None) -> dict[Zustand, str]:
@@ -27,6 +29,7 @@ def _zustand(ovp, neu, sehr_gut, gut, akzeptabel, defekt=None) -> dict[Zustand, 
 REGELN: dict[Anbieter, Regeln] = {
     Anbieter.EBAY: Regeln(
         name="eBay",
+        land=Land.DE,
         waehrung="EUR",
         # Die Entwurfsvorlage kennt nur NEW und USED.
         zustand=_zustand("NEW", "NEW", "USED", "USED", "USED", "USED"),
@@ -36,6 +39,7 @@ REGELN: dict[Anbieter, Regeln] = {
     ),
     Anbieter.TUTTI: Regeln(
         name="Tutti",
+        land=Land.CH,
         waehrung="CHF",
         zustand=_zustand("Neu", "Neu", "Neuwertig", "Gebraucht", "Gebraucht", "Defekt"),
         max_titel=50,
@@ -44,14 +48,18 @@ REGELN: dict[Anbieter, Regeln] = {
     ),
     Anbieter.KLEINANZEIGEN: Regeln(
         name="Kleinanzeigen",
+        land=Land.DE,
         waehrung="EUR",
         zustand=_zustand("Neu", "Neu", "Sehr Gut", "Gut", "In Ordnung", "Defekt"),
         max_titel=65,
         max_beschreibung=4000,
         max_fotos=20,
+        # Abholung oder Übergabe muss möglich sein.
+        versandarten=frozenset({Versand.ABHOLUNG, Versand.BEIDES}),
     ),
     Anbieter.RICARDO: Regeln(
         name="Ricardo",
+        land=Land.CH,
         waehrung="CHF",
         zustand=_zustand(
             "Neu & originalverpackt",
@@ -68,6 +76,7 @@ REGELN: dict[Anbieter, Regeln] = {
     ),
     Anbieter.VINTED: Regeln(
         name="Vinted",
+        land=Land.DE,
         waehrung="EUR",
         # Defektes hat bei Vinted keine passende Stufe.
         zustand=_zustand(
@@ -77,5 +86,6 @@ REGELN: dict[Anbieter, Regeln] = {
         max_beschreibung=2000,
         max_fotos=20,
         verboten=frozenset({Kategorie.MOEBEL}),
+        versandarten=frozenset({Versand.VERSAND, Versand.BEIDES}),
     ),
 }

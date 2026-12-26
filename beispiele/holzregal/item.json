@@ -12,6 +12,8 @@
       "quelle": "nutzer"
     }
   ],
+  "standort": "CH",
+  "versand": "abholung",
   "merkmale": [
     {
       "name": "Breite",
@@ -42,7 +44,6 @@
   "plattformen": {
     "tutti": {},
     "ricardo": {},
-    "kleinanzeigen": {},
-    "vinted": {}
+    "kleinanzeigen": {}
   }
 }

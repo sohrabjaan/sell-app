@@ -17,6 +17,8 @@
       "quelle": "nutzer"
     }
   ],
+  "standort": "DE",
+  "versand": "beides",
   "merkmale": [
     {
       "name": "Farbe",
@@ -50,8 +52,6 @@
     "ebay": {
       "kategorie_id": "57988"
     },
-    "tutti": {},
-    "ricardo": {},
     "kleinanzeigen": {},
     "vinted": {}
   }

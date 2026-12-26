@@ -15,7 +15,7 @@ Ziel ist Lernen und Ausprobieren, Effizienz ist zweitrangig. Claude übernimmt d
 - Einfache Review-Oberfläche, später Hosting für die Nutzung am Handy.
 
 ## item.json
-Felder: `id`, `status`, `kategorie`, `titel`, `beschreibung`, `zustand`, `preis` (Liste mit Betrag, Währung, Quelle, höchstens ein Eintrag pro Währung), `merkmale`, `offene_fragen`, `fotos`, `plattformen`.
+Felder: `id`, `status`, `kategorie`, `titel`, `beschreibung`, `zustand`, `preis` (Liste mit Betrag, Währung, Quelle, höchstens ein Eintrag pro Währung), `standort` (CH oder DE, wo der Gegenstand liegt), `versand` (abholung, versand, beides), `merkmale`, `offene_fragen`, `fotos`, `plattformen`.
 Verbindliche Definition: `sellapp/modell.py`.
 
 **Nie erfinden.** Was auf dem Foto nicht erkennbar ist und nicht in der Notiz steht, kommt in `offene_fragen`. Unbekannte Werte bleiben `null`.

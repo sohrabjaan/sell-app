@@ -10,7 +10,7 @@ from pydantic import ValidationError
 from sellapp.__main__ import main
 from sellapp.anbieter import REGELN
 from sellapp.export import _kuerze, erstelle_inserat, exportiere
-from sellapp.modell import Anbieter, Item, Zustand, lade_item
+from sellapp.modell import Anbieter, Item, Versand, Zustand, lade_item
 
 BEISPIELE = Path(__file__).parent.parent / "beispiele"
 
@@ -18,6 +18,14 @@ BEISPIELE = Path(__file__).parent.parent / "beispiele"
 @pytest.fixture
 def jacke() -> dict:
     return json.loads((BEISPIELE / "winterjacke-blau" / "item.json").read_text(encoding="utf-8"))
+
+
+def _fuer(jacke: dict, anbieter: Anbieter) -> Item:
+    """Die Jacke, geplant für diesen Anbieter und in dessen Land."""
+    plattformen = {anbieter: {"kategorie_id": "57988"}} | jacke["plattformen"]
+    return Item.model_validate(
+        jacke | {"standort": REGELN[anbieter].land, "plattformen": plattformen}
+    )
 
 
 def _alle():
@@ -35,6 +43,8 @@ def test_json_rundreise(jacke):
     [
         {"zustand": None},
         {"preis": []},
+        {"standort": None},
+        {"versand": None},
         {"fotos": []},
         {"offene_fragen": [{"feld": "groesse", "frage": "Welche Grösse?", "blockiert": True}]},
     ],
@@ -71,7 +81,7 @@ def test_grenzen_werden_eingehalten(jacke, anbieter):
     jacke["titel"] = "Sehr langer Titel " * 10
     jacke["fotos"] = [f"{n}.jpg" for n in range(30)]
     regeln = REGELN[anbieter]
-    inserat = erstelle_inserat(Item.model_validate(jacke), anbieter)
+    inserat = erstelle_inserat(_fuer(jacke, anbieter), anbieter)
     assert not inserat.fehler
     assert len(inserat.titel) <= (regeln.max_titel or 999)
     assert len(inserat.fotos) <= (regeln.max_fotos or 999)
@@ -88,16 +98,35 @@ def test_preis_nach_waehrung_und_abweichung_pro_anbieter(jacke):
     jacke["plattformen"]["vinted"] = {
         "preis": {"betrag": 70, "waehrung": "EUR", "quelle": "nutzer"}
     }
-    item = Item.model_validate(jacke)
-    preise = {a: erstelle_inserat(item, a).preis for a in Anbieter}
+    preise = {a: erstelle_inserat(_fuer(jacke, a), a).preis for a in Anbieter}
     assert preise == {"ebay": 65, "tutti": 60, "kleinanzeigen": 65, "ricardo": 60, "vinted": 70}
 
 
 def test_ricardo_nur_fuenf_rappen(jacke):
     jacke["preis"][0]["betrag"] = 60.03
-    assert erstelle_inserat(Item.model_validate(jacke), Anbieter.RICARDO).fehler
+    assert erstelle_inserat(_fuer(jacke, Anbieter.RICARDO), Anbieter.RICARDO).fehler
     jacke["preis"][0]["betrag"] = 60.05
-    assert not erstelle_inserat(Item.model_validate(jacke), Anbieter.RICARDO).fehler
+    assert not erstelle_inserat(_fuer(jacke, Anbieter.RICARDO), Anbieter.RICARDO).fehler
+
+
+def test_falsches_land_blockiert(jacke):
+    jacke["standort"] = "CH"
+    for anbieter in jacke["plattformen"]:
+        assert "liegt in CH" in erstelle_inserat(Item.model_validate(jacke), anbieter).fehler[0]
+
+
+@pytest.mark.parametrize(
+    ("anbieter", "versand", "erlaubt"),
+    [
+        (Anbieter.VINTED, Versand.ABHOLUNG, False),
+        (Anbieter.VINTED, Versand.VERSAND, True),
+        (Anbieter.KLEINANZEIGEN, Versand.VERSAND, False),
+        (Anbieter.KLEINANZEIGEN, Versand.ABHOLUNG, True),
+    ],
+)
+def test_versandart_je_anbieter(jacke, anbieter, versand, erlaubt):
+    jacke["versand"] = versand
+    assert (not erstelle_inserat(_fuer(jacke, anbieter), anbieter).fehler) == erlaubt
 
 
 def test_defektes_nicht_auf_vinted(jacke):
@@ -109,7 +138,10 @@ def test_export_der_beispiele(tmp_path):
     ziel = tmp_path / "export"
     exportiere(_alle(), ziel)
     pakete = {str(p.parent.relative_to(ziel)) for p in ziel.glob("*/*/inserat.txt")}
-    assert pakete == {f"{a}/winterjacke-blau" for a in Anbieter} | {
+    assert pakete == {
+        "ebay/winterjacke-blau",
+        "kleinanzeigen/winterjacke-blau",
+        "vinted/winterjacke-blau",
         "tutti/holzregal",
         "ricardo/holzregal",
     }
@@ -140,7 +172,7 @@ def test_fotos_ohne_standortdaten_und_richtig_gedreht(tmp_path):
     exif[0x8825] = {2: (47.0, 22.0, 0.0)}  # GPS
     Image.new("RGB", (40, 20), "red").save(ordner / "fotos" / "vorne.jpg", exif=exif)
     exportiere([(ordner, lade_item(ordner))], tmp_path / "export")
-    with Image.open(tmp_path / "export" / "tutti" / ordner.name / "01.jpg") as bild:
+    with Image.open(tmp_path / "export" / "ebay" / ordner.name / "01.jpg") as bild:
         assert bild.size == (20, 40)
         assert not bild.getexif()
 
@@ -157,4 +189,4 @@ def test_cli_meldet_kaputte_datei_und_exportiert_den_rest(tmp_path, capsys):
     (daten / "holzregal" / "item.json").write_text("{}")
     assert main(["export", str(daten), "--ziel", str(tmp_path / "export")]) == 1
     assert "FEHLER  holzregal" in capsys.readouterr().out
-    assert (tmp_path / "export" / "tutti" / "winterjacke-blau" / "inserat.txt").exists()
+    assert (tmp_path / "export" / "ebay" / "winterjacke-blau" / "inserat.txt").exists()

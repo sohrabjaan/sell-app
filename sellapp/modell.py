@@ -38,6 +38,17 @@ class Zustand(StrEnum):
     DEFEKT = "defekt"
 
 
+class Land(StrEnum):
+    CH = "CH"
+    DE = "DE"
+
+
+class Versand(StrEnum):
+    ABHOLUNG = "abholung"  # nur Abholung
+    VERSAND = "versand"  # nur Versand
+    BEIDES = "beides"
+
+
 class Anbieter(StrEnum):
     EBAY = "ebay"
     TUTTI = "tutti"
@@ -94,6 +105,9 @@ class Item(Basis):
     zustand: Zustand | None
     # Höchstens ein Preis pro Währung, leer solange unbekannt.
     preis: list[Preis]
+    # Wo der Gegenstand gerade liegt, nicht wo der Verkäufer wohnt.
+    standort: Land | None
+    versand: Versand | None
     merkmale: list[Merkmal]
     offene_fragen: list[OffeneFrage]
     fotos: list[Text]
@@ -125,7 +139,16 @@ class Item(Basis):
     def fehlende_angaben(self) -> list[str]:
         fehlt = [
             feld
-            for feld in ("kategorie", "titel", "beschreibung", "zustand", "preis", "fotos")
+            for feld in (
+                "kategorie",
+                "titel",
+                "beschreibung",
+                "zustand",
+                "preis",
+                "standort",
+                "versand",
+                "fotos",
+            )
             if not getattr(self, feld)
         ]
         fehlt += [f"Antwort zu '{f.feld}'" for f in self.offene_fragen if f.blockiert]
