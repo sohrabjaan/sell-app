@@ -8,7 +8,9 @@ Stand: 26.12.2026
 2. **Praxistest**: Einen echten Gegenstand von Hand erfassen und bei zwei Anbietern einstellen. Zeigt, welche Felder fehlen, bevor die Oberfläche darauf aufbaut.
 3. **Review-Oberfläche**, lokal im Browser: Fotos ansehen, offene Fragen beantworten, Preis bestätigen, Status auf `bereit` setzen, Texte pro Anbieter kopieren. Von Anfang an für das Handy gestaltet.
 4. **Claude API**: Fotos und `notiz.txt` ergeben einen Entwurf im selben Format. Die Prüfung aus Etappe 1 lehnt ungültige Antworten ab.
-5. **Hosting** mit Login, damit Fotos direkt vom Handy kommen.
+5. **Hosting** der Review-Oberfläche mit Login.
+
+Vorgezogen: Ein **Telegram-Bot** auf einem kostenlosen Server nimmt Fotos und Notizen vom Handy an und legt sie in einem privaten Repo ab. Einrichtung und Begründung: [BOT.md](BOT.md).
 
 ## Hinterfragte Annahmen
 
@@ -35,6 +37,7 @@ Stand: 26.12.2026
 
 - 26.12.2026: Schwerpunkt Schweiz mit Tutti und Ricardo, dazu Deutschland mit eBay, Kleinanzeigen und Vinted. Willhaben ist vorerst ausgelassen.
 - 26.12.2026: Neue Felder `standort` (CH oder DE) und `versand` (`abholung`, `versand`, `beides`), beide nötig für `bereit`. Der Export blockiert Anbieter des anderen Landes, Vinted ohne Versand und Kleinanzeigen ohne Abholung. eBay aus der Schweiz ist damit bewusst ausgeschlossen, obwohl es technisch möglich sein kann.
+- 26.12.2026: Fotos kommen per Telegram-Bot, ein Album ist ein Gegenstand. Nichts läuft auf dem PC, was dort nicht laufen muss.
 
 ## Offene Entscheidungen
 

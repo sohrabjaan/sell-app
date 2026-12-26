@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_valid
 
 Text = Annotated[str, Field(min_length=1)]
 Betrag = Annotated[Decimal, Field(ge=0, decimal_places=2)]
+FOTO_ENDUNGEN = {".jpg", ".jpeg", ".png", ".webp"}
 
 
 class Status(StrEnum):
@@ -163,4 +164,24 @@ def lade_item(ordner: Path) -> Item:
     for foto in item.fotos:
         if not (ordner / "fotos" / foto).is_file():
             raise ValueError(f"Foto fehlt: fotos/{foto}")
+    return item
+
+
+def lege_entwurf_an(ordner: Path) -> Item:
+    """Schreibt eine item.json, in der nur die Fotos stehen. Alles andere ist noch unbekannt."""
+    leer = dict.fromkeys(("kategorie", "titel", "beschreibung", "zustand", "standort", "versand"))
+    fotos = sorted((ordner / "fotos").glob("*"), key=lambda f: (len(f.stem), f.name))
+    item = Item(
+        id=ordner.name,
+        status=Status.ENTWURF,
+        preis=[],
+        merkmale=[],
+        offene_fragen=[],
+        fotos=[f.name for f in fotos if f.suffix.lower() in FOTO_ENDUNGEN],
+        plattformen={},
+        **leer,
+    )
+    # "x" überschreibt nie eine vorhandene item.json.
+    with (ordner / "item.json").open("x", encoding="utf-8") as datei:
+        datei.write(item.model_dump_json(indent=2) + "\n")
     return item

@@ -1,0 +1,14 @@
+name = "sellapp-bot"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+# Sonst wäre jede Vorschau eine zweite öffentliche Adresse mit denselben Zugangsdaten.
+preview_urls = false
+
+[vars]
+# Privates Repo für Fotos und Notizen. Der Bot schreibt nie in ein öffentliches.
+DATEN_REPO = "sohrabjaan/sell-app-daten"
+
+# TELEGRAM_TOKEN, GITHUB_TOKEN und TELEGRAM_NUTZER_ID gehören als Secrets ins
+# Cloudflare-Dashboard, nie in diese Datei. Siehe docs/BOT.md.

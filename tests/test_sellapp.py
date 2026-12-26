@@ -190,3 +190,22 @@ def test_cli_meldet_kaputte_datei_und_exportiert_den_rest(tmp_path, capsys):
     assert main(["export", str(daten), "--ziel", str(tmp_path / "export")]) == 1
     assert "FEHLER  holzregal" in capsys.readouterr().out
     assert (tmp_path / "export" / "ebay" / "winterjacke-blau" / "inserat.txt").exists()
+
+
+def test_anlegen_macht_leeren_entwurf_und_ueberschreibt_nichts(tmp_path, capsys):
+    ordner = tmp_path / "album-99"
+    (ordner / "fotos").mkdir(parents=True)
+    for name in ("10.jpg", "9.jpg", "notiz.md"):
+        (ordner / "fotos" / name).touch()
+
+    assert main(["anlegen", str(tmp_path)]) == 0
+    item = lade_item(ordner)
+    assert item.fotos == ["9.jpg", "10.jpg"]
+    assert item.status == "entwurf"
+    assert item.titel is None and item.preis == []
+
+    vorher = (ordner / "item.json").read_text(encoding="utf-8")
+    assert main(["anlegen", str(tmp_path)]) == 0
+    assert (ordner / "item.json").read_text(encoding="utf-8") == vorher
+    assert main(["pruefen", str(tmp_path)]) == 0
+    assert "fehlt: titel" in capsys.readouterr().out

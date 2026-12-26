@@ -6,3 +6,6 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .venv/
+node_modules/
+.wrangler/
+.dev.vars*
