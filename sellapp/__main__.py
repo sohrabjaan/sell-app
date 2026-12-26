@@ -7,7 +7,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from .export import exportiere
-from .modell import Item, Status, lade_item, lege_entwurf_an
+from .modell import Item, Status, lade_item, lege_entwurf_an, nicht_erfasste_fotos
 
 
 def _meldung(fehler: Exception) -> str:
@@ -49,17 +49,23 @@ def _anlegen(wurzel: Path) -> int:
             alles_ok = False
             continue
         print(f"NEU     {item.id}: {len(item.fotos)} Foto(s)")
+    for notiz in sorted(wurzel.glob("*/notiz.txt")):
+        if not (notiz.parent / "fotos").exists():
+            print(f"FEHLER  {notiz.parent.name}: Notiz ohne Fotos")
+            alles_ok = False
     return 0 if alles_ok else 1
 
 
 def _pruefen(gegenstaende: list[tuple[Path, Item]]) -> None:
-    for _, item in gegenstaende:
+    for ordner, item in gegenstaende:
         print(f"OK      {item.id} ({item.status})")
         if item.status == Status.ENTWURF:
             for angabe in item.fehlende_angaben():
                 print(f"        fehlt: {angabe}")
         for frage in item.offene_fragen:
             print(f"        offen: {frage.frage}")
+        for foto in nicht_erfasste_fotos(ordner, item):
+            print(f"        nicht in item.json: fotos/{foto}")
 
 
 def main(argumente: list[str] | None = None) -> int:
@@ -92,10 +98,14 @@ def main(argumente: list[str] | None = None) -> int:
     for _, item in gegenstaende:
         if item.status != Status.BEREIT:
             print(f"ÜBERSPRUNGEN  {item.id}: Status ist '{item.status}'")
+        elif not any(p.status == "geplant" for p in item.plattformen.values()):
+            print(f"ÜBERSPRUNGEN  {item.id}: kein Anbieter mit Stand 'geplant' unter plattformen")
     for inserat in inserate:
         name = f"{inserat.item.id} bei {inserat.anbieter}"
         if inserat.fehler:
             print(f"BLOCKIERT     {name}: {'; '.join(inserat.fehler)}")
+            # Anders als eine Anbieterregel ist ein kaputtes Foto ein Fehler in den Daten.
+            alles_ok = alles_ok and not inserat.foto_defekt
         else:
             print(f"EXPORTIERT    {name}")
     return 0 if alles_ok else 1

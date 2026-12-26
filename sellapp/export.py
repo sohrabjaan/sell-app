@@ -34,6 +34,10 @@ VERSAND_TEXT = {
 MARKER = ".sellapp-export"
 
 
+class FotoDefekt(ValueError):
+    pass
+
+
 @dataclass
 class Inserat:
     """Ein Gegenstand, übersetzt in die Regeln eines Anbieters."""
@@ -48,6 +52,7 @@ class Inserat:
     fotos: list[str] = field(default_factory=list)
     hinweise: list[str] = field(default_factory=list)
     fehler: list[str] = field(default_factory=list)
+    foto_defekt: bool = False
 
 
 def _kuerze(text: str, laenge: int) -> str:
@@ -133,12 +138,26 @@ def erstelle_inserat(item: Item, anbieter: Anbieter) -> Inserat:
 def _schreibe_fotos(inserat: Inserat, quelle: Path, ziel: Path) -> None:
     """Kopiert Fotos nummeriert und ohne Metadaten, denn Handyfotos enthalten oft den Wohnort."""
     for nummer, name in enumerate(inserat.fotos, start=1):
-        with Image.open(quelle / name) as original:
-            icc = original.info.get("icc_profile") if original.mode == "RGB" else None
-            bild = ImageOps.exif_transpose(original).convert("RGB")
-        bild.info.clear()
-        optionen = {"icc_profile": icc} if icc else {}
-        bild.save(ziel / f"{nummer:02}.jpg", quality=92, **optionen)
+        try:
+            _schreibe_foto(quelle / name, ziel / f"{nummer:02}.jpg")
+        except (OSError, SyntaxError) as fehler:
+            # Pillow meldet je nach Format und Schaden das eine oder das andere.
+            raise FotoDefekt(f"Foto nicht lesbar: fotos/{name}") from fehler
+
+
+def _schreibe_foto(quelle: Path, ziel: Path) -> None:
+    with Image.open(quelle) as original:
+        icc = original.info.get("icc_profile") if original.mode == "RGB" else None
+        bild = ImageOps.exif_transpose(original)
+        if bild.has_transparency_data:
+            # Ohne weissen Grund würden durchsichtige Stellen schwarz.
+            bild = bild.convert("RGBA")
+            grund = Image.new("RGBA", bild.size, "white")
+            bild = Image.alpha_composite(grund, bild)
+        bild = bild.convert("RGB")
+    bild.info.clear()
+    optionen = {"icc_profile": icc} if icc else {}
+    bild.save(ziel, quality=92, **optionen)
 
 
 def _vorlage(inserat: Inserat) -> str:
@@ -199,7 +218,13 @@ def exportiere(gegenstaende: list[tuple[Path, Item]], ziel: Path) -> list[Insera
             paket = ziel / anbieter / item.id
             paket.mkdir(parents=True)
             (paket / "inserat.txt").write_text(_vorlage(inserat), encoding="utf-8")
-            _schreibe_fotos(inserat, ordner / "fotos", paket)
+            try:
+                _schreibe_fotos(inserat, ordner / "fotos", paket)
+            except FotoDefekt as fehler:
+                # Kein halbes Inserat liegen lassen, die übrigen trotzdem schreiben.
+                inserat.fehler.append(str(fehler))
+                inserat.foto_defekt = True
+                shutil.rmtree(paket)
 
     entwuerfe = [i for i in inserate if i.anbieter == Anbieter.EBAY and not i.fehler]
     if entwuerfe:

@@ -163,3 +163,24 @@ test("/status zählt, anderer Text zeigt die Hilfe", async () => {
   await sende({ message_id: 3, text: "hallo" });
   assert.match(antwort(), /Album/);
 });
+
+test("Antwort auf ein nachgereichtes Foto landet beim ursprünglichen Gegenstand", async () => {
+  const erstes = foto(7, { media_group_id: "99", caption: "Jacke" });
+  await sende(erstes);
+  await sende(foto(10, { reply_to_message: erstes }));
+  // Telegram liefert in reply_to_message keine weitere Ebene mit.
+  await sende({ message_id: 11, text: "Grösse L", reply_to_message: foto(10) });
+  assert.equal(dateien.get("gegenstaende/album-99/notiz.txt"), "Jacke\nGrösse L\n");
+  assert.ok(![...dateien.keys()].some((pfad) => pfad.includes("foto-10")));
+});
+
+test("/status als Antwort auf ein Foto wird keine Notiz", async () => {
+  await sende(foto(7));
+  await sende({ message_id: 8, text: "/status", reply_to_message: foto(7) });
+  assert.match(antwort(), /foto-7: 1 Foto\(s\), ohne Notiz/);
+});
+
+test("Abgelehnte Datei: Der Bot sagt, dass auch die Notiz fehlt", async () => {
+  await sende({ message_id: 5, caption: "Lampe", document: { file_id: "d", mime_type: "image/heic" } });
+  assert.match(antwort(), /Notiz dazu ist auch nicht gespeichert/);
+});

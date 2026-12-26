@@ -209,3 +209,50 @@ def test_anlegen_macht_leeren_entwurf_und_ueberschreibt_nichts(tmp_path, capsys)
     assert (ordner / "item.json").read_text(encoding="utf-8") == vorher
     assert main(["pruefen", str(tmp_path)]) == 0
     assert "fehlt: titel" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("schaden", [b"", b"halb"])
+def test_kaputtes_foto_blockiert_nur_diesen_gegenstand(tmp_path, capsys, schaden):
+    daten = tmp_path / "daten"
+    shutil.copytree(BEISPIELE, daten)
+    foto = daten / "holzregal" / "fotos" / "wasserfleck.jpg"
+    foto.write_bytes(schaden and foto.read_bytes()[:9000])
+    assert main(["export", str(daten), "--ziel", str(tmp_path / "export")]) == 1
+    assert "holzregal bei tutti: Foto nicht lesbar: fotos/wasserfleck.jpg" in capsys.readouterr().out
+    assert not (tmp_path / "export" / "tutti" / "holzregal").exists()
+    assert (tmp_path / "export" / "ebay" / "entwuerfe.csv").exists()
+
+
+def test_durchsichtiges_png_wird_weiss(tmp_path, jacke):
+    ordner = tmp_path / "winterjacke-blau"
+    (ordner / "fotos").mkdir(parents=True)
+    Image.new("RGBA", (8, 8), (0, 0, 0, 0)).save(ordner / "fotos" / "a.png")
+    exportiere([(ordner, Item.model_validate(jacke | {"fotos": ["a.png"]}))], tmp_path / "export")
+    with Image.open(tmp_path / "export" / "vinted" / ordner.name / "01.jpg") as bild:
+        assert bild.getpixel((4, 4)) == (255, 255, 255)
+
+
+def test_export_meldet_bereit_ohne_anbieter(tmp_path, capsys, jacke):
+    ordner = tmp_path / "daten" / "winterjacke-blau"
+    shutil.copytree(BEISPIELE / ordner.name, ordner)
+    # Mit BOM, wie es manche Windows-Programme speichern.
+    (ordner / "item.json").write_text(json.dumps(jacke | {"plattformen": {}}), encoding="utf-8-sig")
+    assert main(["export", str(tmp_path / "daten"), "--ziel", str(tmp_path / "export")]) == 0
+    assert "ÜBERSPRUNGEN  winterjacke-blau: kein Anbieter" in capsys.readouterr().out
+
+
+def test_nur_leerzeichen_ist_kein_titel(jacke):
+    with pytest.raises(ValidationError):
+        Item.model_validate(jacke | {"titel": "  "})
+
+
+def test_spaetere_fotos_und_notiz_ohne_fotos_werden_gemeldet(tmp_path, capsys):
+    ordner = tmp_path / "winterjacke-blau"
+    shutil.copytree(BEISPIELE / ordner.name, ordner)
+    (ordner / "fotos" / "12.jpg").touch()
+    main(["pruefen", str(tmp_path)])
+    assert "nicht in item.json: fotos/12.jpg" in capsys.readouterr().out
+    (tmp_path / "foto-3").mkdir()
+    (tmp_path / "foto-3" / "notiz.txt").write_text("Lampe")
+    assert main(["anlegen", str(tmp_path)]) == 1
+    assert "FEHLER  foto-3: Notiz ohne Fotos" in capsys.readouterr().out
